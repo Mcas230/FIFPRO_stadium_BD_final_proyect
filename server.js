@@ -16,6 +16,11 @@ const pool = new Pool({
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
+// Página principal
+app.get("/", (req, res) => {
+    res.sendFile(path.join(__dirname, "public", "index.html"));
+});
+
 // Archivos estáticos para desarrollo local
 if (process.env.NODE_ENV !== "production") {
     app.use(express.static(path.join(__dirname, "public")));
