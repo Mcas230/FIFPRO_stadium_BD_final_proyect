@@ -1,0 +1,23 @@
+{
+  "name": "fifpro-stadium",
+  "version": "1.0.0",
+  "description": "Sistema de gestion de estadio FIFPRO",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "keywords": [
+    "fifpro",
+    "stadium",
+    "management"
+  ],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "pg": "^8.23.1"
+  }
+}

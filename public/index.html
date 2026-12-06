@@ -1,0 +1,361 @@
+
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f7f5">
+  <title>FIFPRO | Gestión de estadio</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+  <div class="app-shell">
+
+    <aside class="sidebar" id="sidebar">
+      <a class="brand" href="#" aria-label="FIFPRO inicio">
+        <span class="brand-mark">
+          <span></span><span></span><span></span>
+        </span>
+        <span class="brand-name">FIFPRO<small>STADIUM CONTROL</small></span>
+      </a>
+
+      <div class="sidebar-label">GENERAL</div>
+      <nav class="nav-list" aria-label="Navegación principal">
+        <button class="nav-item active" data-page="dashboard" type="button">
+          <span class="nav-icon">▦</span> Panel general
+        </button>
+      </nav>
+
+      <div class="sidebar-label">GESTIÓN DEPORTIVA</div>
+      <nav class="nav-list">
+        <button class="nav-item" data-page="matches" type="button">
+          <span class="nav-icon">◷</span> Partidos
+        </button>
+        <button class="nav-item" data-page="teams" type="button">
+          <span class="nav-icon">♧</span> Equipos
+        </button>
+        <button class="nav-item" data-page="players" type="button">
+          <span class="nav-icon">♙</span> Jugadores
+        </button>
+        <button class="nav-item" data-page="tournaments" type="button">
+          <span class="nav-icon">♜</span> Torneos
+        </button>
+      </nav>
+
+      <div class="sidebar-label">INFRAESTRUCTURA</div>
+      <nav class="nav-list">
+        <button class="nav-item" data-page="stadiums" type="button">
+          <span class="nav-icon">⌂</span> Estadios
+        </button>
+        <button class="nav-item" data-page="facilities" type="button">
+          <span class="nav-icon">▦</span> Localidades
+        </button>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="help-card">
+          <div class="help-icon">?</div>
+          <strong>¿Necesitas ayuda?</strong>
+          <p>Consulta la guía de uso del sistema.</p>
+          <a href="#" id="helpLink">Ver guía <span>↗</span></a>
+        </div>
+
+        <div class="user-mini">
+          <div class="avatar">MC</div>
+          <div>
+            <strong>Administrador</strong>
+            <small>Gestión del estadio</small>
+          </div>
+          <button class="more-btn" aria-label="Más opciones" type="button">···</button>
+        </div>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <button class="mobile-menu" id="mobileMenu" aria-label="Abrir menú" type="button">☰</button>
+
+        <div class="breadcrumb">
+          <span>FIFPRO</span>
+          <b>/</b>
+          <strong id="breadcrumbCurrent">Panel general</strong>
+        </div>
+
+        <div class="topbar-actions">
+          <span class="today-label" id="todayLabel"></span>
+          <button class="icon-button" aria-label="Notificaciones" type="button">♧<i></i></button>
+          <div class="top-avatar">MC</div>
+        </div>
+      </header>
+
+      <section class="page-wrap">
+
+        <div class="page-heading">
+          <div>
+            <div class="eyebrow">
+              <span class="live-dot"></span> CENTRO DE OPERACIONES
+            </div>
+            <h1 id="pageTitle">Panel general<span>.</span></h1>
+            <p id="pageDescription">Resumen de la actividad y el estado actual de los estadios.</p>
+          </div>
+
+          <button class="primary-button" id="primaryAction" type="button">
+            <span>＋</span> Nuevo registro
+          </button>
+        </div>
+
+        <!-- Indicadores principales -->
+        <section class="stats-grid" aria-label="Indicadores principales">
+
+          <article class="stat-card">
+            <div class="stat-top">
+              <span>Partidos registrados</span>
+              <span class="stat-icon green">◷</span>
+            </div>
+            <div class="stat-value" id="totalMatches">—</div>
+            <div class="stat-foot">
+              <span class="neutral-dot"></span>
+              <span>Pendiente de conexión</span>
+            </div>
+          </article>
+
+          <article class="stat-card">
+            <div class="stat-top">
+              <span>Equipos registrados</span>
+              <span class="stat-icon purple">♧</span>
+            </div>
+            <div class="stat-value" id="totalTeams">—</div>
+            <div class="stat-foot">
+              <span class="neutral-dot"></span>
+              <span>Pendiente de conexión</span>
+            </div>
+          </article>
+
+          <article class="stat-card">
+            <div class="stat-top">
+              <span>Estadios registrados</span>
+              <span class="stat-icon blue">⌂</span>
+            </div>
+            <div class="stat-value" id="totalStadiums">—</div>
+            <div class="stat-foot">
+              <span class="neutral-dot"></span>
+              <span>Pendiente de conexión</span>
+            </div>
+          </article>
+
+          <article class="stat-card">
+            <div class="stat-top">
+              <span>Localidades registradas</span>
+              <span class="stat-icon orange">▦</span>
+            </div>
+            <div class="stat-value" id="totalLocalities">—</div>
+            <div class="stat-foot">
+              <span class="neutral-dot"></span>
+              <span>Pendiente de conexión</span>
+            </div>
+          </article>
+
+        </section>
+
+        <section class="content-grid">
+
+          <!-- Próximos partidos -->
+          <article class="panel matches-panel">
+            <div class="panel-heading">
+              <div>
+                <h2>Próximos partidos</h2>
+                <p>Agenda de encuentros programados</p>
+              </div>
+
+              <button class="text-button" data-goto="matches" type="button">
+                Ver todos <span>→</span>
+              </button>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ENCUENTRO</th>
+                    <th>FECHA Y HORA</th>
+                    <th>TORNEO</th>
+                    <th>ESTADO</th>
+                  </tr>
+                </thead>
+
+                <tbody id="matchRows">
+                  <tr>
+                    <td colspan="4">Los partidos aparecerán aquí cuando se conecte la base de datos.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </article>
+
+          <!-- Modelo de infraestructura -->
+          <article class="panel occupancy-panel">
+            <div class="panel-heading">
+              <div>
+                <h2>Modelo de infraestructura</h2>
+                <p>Organización de los elementos del estadio</p>
+              </div>
+            </div>
+
+            <div class="occupancy-total">
+              <strong>Infraestructura</strong>
+              <span>Organización del estadio</span>
+            </div>
+
+            <div class="divider"></div>
+
+            <div class="sector-list">
+              <div>
+                <span>Estadios</span>
+                <b>Infraestructura</b>
+              </div>
+              <div>
+                <span>Localidades</span>
+                <b>Por estadio</b>
+              </div>
+            </div>
+          </article>
+
+        </section>
+
+        <section class="bottom-grid">
+
+          <!-- Actividad reciente -->
+          <article class="panel activity-panel">
+            <div class="panel-heading">
+              <div>
+                <h2>Actividad reciente</h2>
+                <p>Últimos movimientos del sistema</p>
+              </div>
+            </div>
+
+            <div class="activity-list" id="activityList">
+              <p>No hay actividad para mostrar. Los movimientos aparecerán aquí cuando se conecte el backend.</p>
+            </div>
+          </article>
+
+          <!-- Accesos rápidos -->
+          <article class="panel quick-panel">
+            <div class="panel-heading">
+              <div>
+                <h2>Accesos rápidos</h2>
+                <p>Acceso a los módulos principales</p>
+              </div>
+            </div>
+
+            <div class="quick-actions">
+              <button data-goto="matches" type="button">
+                <span class="quick-icon green">＋</span>
+                <span>
+                  <strong>Gestionar partidos</strong>
+                  <small>Consultar encuentros</small>
+                </span>
+                <b>→</b>
+              </button>
+
+              <button data-goto="teams" type="button">
+                <span class="quick-icon blue">♧</span>
+                <span>
+                  <strong>Gestionar equipos</strong>
+                  <small>Consultar equipos registrados</small>
+                </span>
+                <b>→</b>
+              </button>
+
+              <button data-goto="facilities" type="button">
+                <span class="quick-icon orange">▦</span>
+                <span>
+                  <strong>Gestionar localidades</strong>
+                  <small>Consultar localidades por estadio</small>
+                </span>
+                <b>→</b>
+              </button>
+            </div>
+          </article>
+
+        </section>
+
+        <footer class="footer">
+          <span>FIFPRO <b>·</b> Sistema de gestión de estadio</span>
+          <span>Aplicación de gestión</span>
+        </footer>
+
+      </section>
+    </main>
+  </div>
+
+  <!-- Notificaciones -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Modal de partidos -->
+  <div class="modal-backdrop" id="modalBackdrop">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+
+      <div class="modal-head">
+        <div>
+          <span class="eyebrow">GESTIÓN DEPORTIVA</span>
+          <h2 id="modalTitle">Programar partido</h2>
+        </div>
+
+        <button class="close-modal" id="closeModal" aria-label="Cerrar" type="button">×</button>
+      </div>
+
+      <form id="matchForm">
+        <label>
+          Equipo local
+          <input name="home" required maxlength="80" placeholder="Nombre del equipo local">
+        </label>
+
+        <label>
+          Equipo visitante
+          <input name="away" required maxlength="80" placeholder="Nombre del equipo visitante">
+        </label>
+
+        <div class="form-row">
+          <label>
+            Fecha
+            <input type="date" name="date" required>
+          </label>
+
+          <label>
+            Hora
+            <input type="time" name="time" required>
+          </label>
+        </div>
+
+        <label>
+          Torneo
+          <input name="tournament" maxlength="100" placeholder="Nombre del torneo (opcional)">
+        </label>
+
+        <div class="modal-actions">
+          <button type="button" class="secondary-button" id="cancelModal">
+            Cancelar
+          </button>
+
+          <button class="primary-button" type="submit">
+            Guardar partido
+          </button>
+        </div>
+      </form>
+
+      <p class="demo-note">
+        El formulario se conectará con el servicio de datos.
+      </p>
+
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
