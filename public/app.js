@@ -517,6 +517,89 @@ async function loadModule(page) {
 
 
 // ==========================================
+// EVENTOS CRUD: EDITAR Y ELIMINAR
+// ==========================================
+
+Object.entries(crudModules).forEach(([page, module]) => {
+  module.rows.addEventListener("click", async event => {
+    const button = event.target.closest("button[data-action]");
+
+    if (!button) return;
+
+    const action = button.dataset.action;
+    const id = button.dataset.id;
+
+    if (!id) return;
+
+    // EDITAR REGISTRO
+    if (action === "edit") {
+      try {
+        const result = await apiRequest(module.endpoint);
+        const record = (result.data || []).find(item => {
+          const idField = {
+            teams: "id_equipo",
+            players: "id_jugador",
+            tournaments: "id_torneo",
+            stadiums: "id_estadio",
+            facilities: "id_localidad",
+            matches: "id_partido"
+          }[page];
+
+          return String(item[idField]) === String(id);
+        });
+
+        if (!record) {
+          showToast("No se encontró el registro.");
+          return;
+        }
+
+        currentModule = page;
+        editingId = id;
+
+        modalTitle.textContent = `Editar: ${pageInfo[page][0]}`;
+        saveRecordButton.textContent = "Guardar cambios";
+
+        await renderForm(page, record);
+        openModal();
+
+      } catch (error) {
+        console.error("Error al editar:", error);
+        showToast(error.message);
+      }
+    }
+
+    // ELIMINAR REGISTRO
+    if (action === "delete") {
+      const confirmed = confirm(
+        "¿Estás seguro de que deseas eliminar este registro? Esta acción no se puede deshacer."
+      );
+
+      if (!confirmed) return;
+
+      try {
+        button.disabled = true;
+
+        await apiRequest(`${module.endpoint}/${id}`, {
+          method: "DELETE"
+        });
+
+        showToast("Registro eliminado correctamente.");
+
+        await loadModule(page);
+        await loadDashboard();
+
+      } catch (error) {
+        console.error("Error al eliminar:", error);
+        showToast(error.message);
+        button.disabled = false;
+      }
+    }
+  });
+});
+
+
+
+// ==========================================
 // CARGA DE INDICADORES DEL DASHBOARD
 // ==========================================
 
