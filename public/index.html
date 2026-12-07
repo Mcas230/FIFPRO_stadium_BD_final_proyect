@@ -163,6 +163,152 @@
 
         </section>
 
+
+        <!-- ==========================================
+            MÓDULOS CRUD
+        ========================================== -->
+
+        <!-- EQUIPOS -->
+        <section class="panel crud-section" id="teamsSection" hidden>
+          <div class="panel-heading">
+            <div>
+              <h2>Directorio de equipos</h2>
+              <p>Administra los equipos registrados</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th><th>EQUIPO</th><th>CIUDAD</th>
+                  <th>PAÍS</th><th>SIGLA</th><th>ACCIONES</th>
+                </tr>
+              </thead>
+              <tbody id="teamRows">
+                <tr><td colspan="6">Cargando equipos...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- JUGADORES -->
+        <section class="panel crud-section" id="playersSection" hidden>
+          <div class="panel-heading">
+            <div>
+              <h2>Directorio de jugadores</h2>
+              <p>Administra los jugadores y sus equipos</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th><th>JUGADOR</th><th>EQUIPO</th>
+                  <th>NACIMIENTO</th><th>POSICIÓN</th><th>NÚMERO</th><th>ACCIONES</th>
+                </tr>
+              </thead>
+              <tbody id="playerRows">
+                <tr><td colspan="7">Cargando jugadores...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- TORNEOS -->
+        <section class="panel crud-section" id="tournamentsSection" hidden>
+          <div class="panel-heading">
+            <div>
+              <h2>Gestión de torneos</h2>
+              <p>Administra las competiciones y temporadas</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th><th>TORNEO</th><th>TEMPORADA</th>
+                  <th>INICIO</th><th>FINALIZACIÓN</th><th>ESTADO</th><th>ACCIONES</th>
+                </tr>
+              </thead>
+              <tbody id="tournamentRows">
+                <tr><td colspan="7">Cargando torneos...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- ESTADIOS -->
+        <section class="panel crud-section" id="stadiumsSection" hidden>
+          <div class="panel-heading">
+            <div>
+              <h2>Gestión de estadios</h2>
+              <p>Administra la infraestructura deportiva</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th><th>ESTADIO</th><th>DIRECCIÓN</th>
+                  <th>CIUDAD</th><th>ACCIONES</th>
+                </tr>
+              </thead>
+              <tbody id="stadiumRows">
+                <tr><td colspan="5">Cargando estadios...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- LOCALIDADES -->
+        <section class="panel crud-section" id="facilitiesSection" hidden>
+          <div class="panel-heading">
+            <div>
+              <h2>Gestión de localidades</h2>
+              <p>Administra las zonas de cada estadio</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th><th>LOCALIDAD</th><th>ESTADIO</th>
+                  <th>TIPO</th><th>CAPACIDAD</th><th>ACCIONES</th>
+                </tr>
+              </thead>
+              <tbody id="facilityRows">
+                <tr><td colspan="6">Cargando localidades...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- PARTIDOS -->
+        <section class="panel crud-section" id="matchesSection" hidden>
+          <div class="panel-heading">
+            <div>
+              <h2>Gestión de partidos</h2>
+              <p>Programa y administra los encuentros deportivos</p>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th><th>ENCUENTRO</th><th>FECHA Y HORA</th>
+                  <th>ESTADIO</th><th>TORNEO</th><th>RESULTADO</th>
+                  <th>ESTADO</th><th>ACCIONES</th>
+                </tr>
+              </thead>
+              <tbody id="matchManagementRows">
+                <tr><td colspan="8">Cargando partidos...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+
+        
         <section class="content-grid">
 
           <!-- Próximos partidos -->
@@ -310,48 +456,31 @@
         <button class="close-modal" id="closeModal" aria-label="Cerrar" type="button">×</button>
       </div>
 
+
       <form id="matchForm">
-        <label>
-          Equipo local
-          <input name="home" required maxlength="80" placeholder="Nombre del equipo local">
-        </label>
 
-        <label>
-          Equipo visitante
-          <input name="away" required maxlength="80" placeholder="Nombre del equipo visitante">
-        </label>
-
-        <div class="form-row">
-          <label>
-            Fecha
-            <input type="date" name="date" required>
-          </label>
-
-          <label>
-            Hora
-            <input type="time" name="time" required>
-          </label>
-        </div>
-
-        <label>
-          Torneo
-          <input name="tournament" maxlength="100" placeholder="Nombre del torneo (opcional)">
-        </label>
+        <!-- Aquí se generarán dinámicamente los campos -->
+        <div id="dynamicFormFields"></div>
 
         <div class="modal-actions">
-          <button type="button" class="secondary-button" id="cancelModal">
+          <button
+            type="button"
+            class="secondary-button"
+            id="cancelModal"
+          >
             Cancelar
           </button>
 
-          <button class="primary-button" type="submit">
-            Guardar partido
+          <button
+            class="primary-button"
+            type="submit"
+            id="saveRecordButton"
+          >
+            Guardar registro
           </button>
         </div>
-      </form>
 
-      <p class="demo-note">
-        El formulario se conectará con el servicio de datos.
-      </p>
+      </form>
 
     </div>
   </div>

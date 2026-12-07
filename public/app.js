@@ -49,24 +49,29 @@ const primaryAction = document.getElementById("primaryAction");
 const modalBackdrop = document.getElementById("modalBackdrop");
 const matchForm = document.getElementById("matchForm");
 
+const modalTitle = document.getElementById("modalTitle");
+const dynamicFormFields = document.getElementById("dynamicFormFields");
+const saveRecordButton = document.getElementById("saveRecordButton");
+
+let currentModule = null;
+let editingId = null;
+
 const toast = document.getElementById("toast");
 const sidebar = document.getElementById("sidebar");
 
-// ==========================================
-// CONFIGURACIÓN DE API
-// ==========================================
 
-const API_URL = "/api";
 
-// Función reutilizable para realizar peticiones HTTP.
+// ==========================================
+// FUNCIONES AUXILIARES DE API Y NOTIFICACIONES
+// ==========================================
 
 async function apiRequest(endpoint, options = {}) {
-  const response = await fetch(`${API_URL}${endpoint}`, {
+  const response = await fetch(`/api${endpoint}`, {
+    ...options,
     headers: {
-      "Content-Type": "application/json",
+      ...(options.body ? { "Content-Type": "application/json" } : {}),
       ...options.headers
-    },
-    ...options
+    }
   });
 
   let result;
@@ -74,57 +79,519 @@ async function apiRequest(endpoint, options = {}) {
   try {
     result = await response.json();
   } catch {
-    throw new Error("El servidor devolvió una respuesta no válida.");
+    throw new Error("El servidor devolvió una respuesta inválida.");
   }
 
-  if (!response.ok) {
+  if (!response.ok || result.success === false) {
     throw new Error(
-      result.message || "No se pudo completar la solicitud."
+      result.message || `Error en la solicitud (${response.status}).`
     );
   }
 
   return result;
 }
 
-// ==========================================
-// NOTIFICACIONES
-// ==========================================
-
 function showToast(message) {
-  if (!toast) return;
-
   toast.textContent = message;
   toast.classList.add("show");
 
-  clearTimeout(showToast.timer);
+  clearTimeout(showToast.timeout);
 
-  showToast.timer = setTimeout(() => {
+  showToast.timeout = setTimeout(() => {
     toast.classList.remove("show");
-  }, 2600);
+  }, 3000);
 }
-
-// ==========================================
-// COMPROBACIÓN DE API
-// ==========================================
 
 async function checkApiConnection() {
   try {
     const result = await apiRequest("/health");
 
-    console.log("API conectada:", result.message);
+    if (result.success) {
+      console.log("Conexión con FIFPRO API establecida.");
+    }
   } catch (error) {
-    console.error("No se pudo conectar con la API:", error.message);
+    console.error("Error de conexión con la API:", error.message);
+    showToast("No se pudo conectar con el servidor.");
   }
 }
+
+
+// ==========================================
+// REFERENCIAS A MÓDULOS CRUD
+// ==========================================
+
+const crudModules = {
+  teams: {
+    section: document.getElementById("teamsSection"),
+    rows: document.getElementById("teamRows"),
+    endpoint: "/equipos",
+    columns: [
+      "id_equipo", "nombre", "ciudad", "pais", "sigla"
+    ],
+    colspan: 6
+  },
+
+  players: {
+    section: document.getElementById("playersSection"),
+    rows: document.getElementById("playerRows"),
+    endpoint: "/jugadores",
+    columns: [
+      "id_jugador", "nombres", "apellidos", "nombre_equipo",
+      "fecha_nacimiento", "posicion", "numero_camiseta"
+    ],
+    colspan: 7
+  },
+
+  tournaments: {
+    section: document.getElementById("tournamentsSection"),
+    rows: document.getElementById("tournamentRows"),
+    endpoint: "/torneos",
+    columns: [
+      "id_torneo", "nombre", "temporada",
+      "fecha_inicio", "fecha_fin", "estado"
+    ],
+    colspan: 7
+  },
+
+  stadiums: {
+    section: document.getElementById("stadiumsSection"),
+    rows: document.getElementById("stadiumRows"),
+    endpoint: "/estadios",
+    columns: [
+      "id_estadio", "nombre", "direccion", "ciudad"
+    ],
+    colspan: 5
+  },
+
+  facilities: {
+    section: document.getElementById("facilitiesSection"),
+    rows: document.getElementById("facilityRows"),
+    endpoint: "/localidades",
+    columns: [
+      "id_localidad", "nombre", "nombre_estadio",
+      "tipo", "capacidad"
+    ],
+    colspan: 6
+  },
+
+  matches: {
+    section: document.getElementById("matchesSection"),
+    rows: document.getElementById("matchManagementRows"),
+    endpoint: "/partidos",
+    columns: [
+      "id_partido", "equipo_local", "equipo_visitante",
+      "fecha_hora", "nombre_estadio", "nombre_torneo",
+      "goles_local", "goles_visitante", "estado"
+    ],
+    colspan: 8
+  }
+};
+
+
+
+// ==========================================
+// CONFIGURACIÓN DE FORMULARIOS CRUD
+// ==========================================
+
+const formFields = {
+  teams: [
+    { name: "nombre", label: "Nombre del equipo", type: "text" },
+    { name: "ciudad", label: "Ciudad", type: "text" },
+    { name: "pais", label: "País", type: "text" },
+    { name: "sigla", label: "Sigla", type: "text" }
+  ],
+
+  players: [
+    {
+      name: "id_equipo",
+      label: "Equipo",
+      type: "select",
+      endpoint: "/equipos",
+      valueField: "id_equipo",
+      labelField: "nombre"
+    },
+    { name: "nombres", label: "Nombres", type: "text" },
+    { name: "apellidos", label: "Apellidos", type: "text" },
+    { name: "fecha_nacimiento", label: "Fecha de nacimiento", type: "date" },
+    { name: "posicion", label: "Posición", type: "text" },
+    { name: "numero_camiseta", label: "Número de camiseta", type: "number", min: 0 }
+  ],
+
+  tournaments: [
+    { name: "nombre", label: "Nombre del torneo", type: "text" },
+    { name: "temporada", label: "Temporada", type: "text" },
+    { name: "fecha_inicio", label: "Fecha de inicio", type: "date" },
+    { name: "fecha_fin", label: "Fecha de finalización", type: "date" },
+    { name: "estado", label: "Estado", type: "text" }
+  ],
+
+  stadiums: [
+    { name: "nombre", label: "Nombre del estadio", type: "text" },
+    { name: "direccion", label: "Dirección", type: "text" },
+    { name: "ciudad", label: "Ciudad", type: "text" }
+  ],
+
+  facilities: [
+    { name: "id_estadio", label: "Estadio", type: "select", endpoint: "/estadios", valueField: "id_estadio", labelField: "nombre" },
+    { name: "nombre", label: "Nombre de la localidad", type: "text" },
+    { name: "tipo", label: "Tipo de localidad", type: "text" },
+    { name: "capacidad", label: "Capacidad", type: "number", min: 0 }
+  ],
+
+  matches: [
+    {
+      name: "id_equipo_local",
+      label: "Equipo local",
+      type: "select",
+      endpoint: "/equipos",
+      valueField: "id_equipo",
+      labelField: "nombre"
+    },
+    {
+      name: "id_equipo_visitante",
+      label: "Equipo visitante",
+      type: "select",
+      endpoint: "/equipos",
+      valueField: "id_equipo",
+      labelField: "nombre"
+    },
+    {
+      name: "id_estadio",
+      label: "Estadio",
+      type: "select",
+      endpoint: "/estadios",
+      valueField: "id_estadio",
+      labelField: "nombre"
+    },
+    {
+      name: "id_torneo",
+      label: "Torneo (opcional)",
+      type: "select",
+      endpoint: "/torneos",
+      valueField: "id_torneo",
+      labelField: "nombre",
+      required: false
+    },
+    { name: "fecha_hora", label: "Fecha y hora", type: "datetime-local" },
+    { name: "tipo_partido", label: "Tipo de partido", type: "text" },
+    { name: "goles_local", label: "Goles del equipo local", type: "number", min: 0, required: false },
+    { name: "goles_visitante", label: "Goles del equipo visitante", type: "number", min: 0, required: false },
+    { name: "estado", label: "Estado del partido", type: "text" }
+  ]
+};
+
+
+// Secciones del panel general
+const dashboardSections = [
+  document.querySelector(".stats-grid"),
+  document.querySelector(".content-grid"),
+  document.querySelector(".bottom-grid")
+];
+
+// ==========================================
+// UTILIDADES DE PRESENTACIÓN
+// ==========================================
+
+function createCell(value) {
+  const cell = document.createElement("td");
+  cell.textContent = value ?? "—";
+  return cell;
+}
+
+function formatDate(value) {
+  if (!value) return "—";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return value;
+  }
+
+  return date.toLocaleDateString("es-CO");
+}
+
+function formatDateTime(value) {
+  if (!value) return "—";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return value;
+  }
+
+  return date.toLocaleString("es-CO", {
+    dateStyle: "short",
+    timeStyle: "short"
+  });
+}
+
+
+
+async function renderForm(moduleName, record = {}) {
+  const fields = formFields[moduleName];
+
+  if (!fields) {
+    throw new Error("No existe configuración para este formulario.");
+  }
+
+  dynamicFormFields.replaceChildren();
+
+  for (const field of fields) {
+    const label = document.createElement("label");
+    label.textContent = field.label;
+
+    let input;
+
+    if (field.type === "select") {
+      input = document.createElement("select");
+
+      const emptyOption = document.createElement("option");
+      emptyOption.value = "";
+      emptyOption.textContent = "Selecciona una opción";
+      input.appendChild(emptyOption);
+
+      const result = await apiRequest(field.endpoint);
+      const options = result.data || [];
+
+      options.forEach(option => {
+        const optionElement = document.createElement("option");
+
+        optionElement.value = option[field.valueField];
+        optionElement.textContent = option[field.labelField];
+
+        input.appendChild(optionElement);
+      });
+
+    } else {
+      input = document.createElement("input");
+      input.type = field.type;
+
+      if (field.min !== undefined) {
+        input.min = field.min;
+      }
+    }
+
+    input.name = field.name;
+    input.required = field.required !== false;
+
+    if (record[field.name] !== undefined && record[field.name] !== null) {
+      let value = record[field.name];
+
+      if (field.type === "datetime-local" && value) {
+        value = String(value).slice(0, 16);
+      }
+
+      if (field.type === "date" && value) {
+        value = String(value).slice(0, 10);
+      }
+
+      input.value = value;
+    }
+
+    label.appendChild(input);
+    dynamicFormFields.appendChild(label);
+  }
+}
+
+
+// ==========================================
+// CARGA DE MÓDULOS
+// ==========================================
+
+
+
+async function loadModule(page) {
+  const module = crudModules[page];
+
+  if (!module || !module.rows) return;
+
+  module.rows.innerHTML = `
+    <tr>
+      <td colspan="${module.colspan}">Cargando información...</td>
+    </tr>
+  `;
+
+  try {
+    const result = await apiRequest(module.endpoint);
+    const records = result.data || [];
+
+    if (records.length === 0) {
+      module.rows.innerHTML = `
+        <tr>
+          <td colspan="${module.colspan}">
+            No hay registros disponibles.
+          </td>
+        </tr>
+      `;
+      return;
+    }
+
+    module.rows.replaceChildren();
+
+    records.forEach(record => {
+      const row = document.createElement("tr");
+
+      if (page === "matches") {
+        row.appendChild(createCell(record.id_partido));
+
+        row.appendChild(
+          createCell(
+            `${record.equipo_local} vs ${record.equipo_visitante}`
+          )
+        );
+
+        row.appendChild(createCell(formatDateTime(record.fecha_hora)));
+        row.appendChild(createCell(record.nombre_estadio));
+        row.appendChild(createCell(record.nombre_torneo || "Amistoso"));
+
+        const score =
+          record.goles_local === null || record.goles_visitante === null
+            ? "Por jugar"
+            : `${record.goles_local} - ${record.goles_visitante}`;
+
+        row.appendChild(createCell(score));
+        row.appendChild(createCell(record.estado));
+
+      } else {
+        module.columns.forEach(column => {
+          let value = record[column];
+
+          if (
+            column === "fecha_nacimiento" ||
+            column === "fecha_inicio" ||
+            column === "fecha_fin"
+          ) {
+            value = formatDate(value);
+          }
+
+          row.appendChild(createCell(value));
+        });
+      }
+
+      // Columna de acciones
+      const actionsCell = document.createElement("td");
+
+      const editButton = document.createElement("button");
+      editButton.type = "button";
+      editButton.className = "action-btn edit-btn";
+      editButton.textContent = "Editar";
+      editButton.dataset.action = "edit";
+      editButton.dataset.id =
+        record[
+          page === "teams" ? "id_equipo" :
+          page === "players" ? "id_jugador" :
+          page === "tournaments" ? "id_torneo" :
+          page === "stadiums" ? "id_estadio" :
+          page === "facilities" ? "id_localidad" :
+          "id_partido"
+        ];
+
+      const deleteButton = document.createElement("button");
+      deleteButton.type = "button";
+      deleteButton.className = "action-btn delete-btn";
+      deleteButton.textContent = "Eliminar";
+      deleteButton.dataset.action = "delete";
+      deleteButton.dataset.id = editButton.dataset.id;
+
+      actionsCell.append(editButton, deleteButton);
+      row.appendChild(actionsCell);
+
+      module.rows.appendChild(row);
+    });
+
+  } catch (error) {
+    console.error(`Error al cargar ${page}:`, error);
+
+    module.rows.innerHTML = `
+      <tr>
+        <td colspan="${module.colspan}">
+          No se pudo cargar la información.
+        </td>
+      </tr>
+    `;
+
+    showToast(error.message);
+  }
+}
+
+
+
+// ==========================================
+// CARGA DE INDICADORES DEL DASHBOARD
+// ==========================================
+
+async function loadDashboard() {
+  const counters = [
+    { endpoint: "/partidos", element: "totalMatches" },
+    { endpoint: "/equipos", element: "totalTeams" },
+    { endpoint: "/estadios", element: "totalStadiums" },
+    { endpoint: "/localidades", element: "totalLocalities" }
+  ];
+
+  for (const counter of counters) {
+    try {
+      const result = await apiRequest(counter.endpoint);
+      const element = document.getElementById(counter.element);
+
+      if (element) {
+        element.textContent = (result.data || []).length;
+      }
+    } catch (error) {
+      console.error("Error al cargar indicador:", error);
+    }
+  }
+
+  try {
+    const result = await apiRequest("/partidos");
+    const matches = (result.data || [])
+      .filter(match => match.estado?.toLowerCase() !== "finalizado")
+      .slice(0, 5);
+
+    const matchRows = document.getElementById("matchRows");
+
+    if (!matchRows) return;
+
+    matchRows.replaceChildren();
+
+    if (matches.length === 0) {
+      matchRows.innerHTML = `
+        <tr>
+          <td colspan="4">No hay próximos partidos programados.</td>
+        </tr>
+      `;
+      return;
+    }
+
+    matches.forEach(match => {
+      const row = document.createElement("tr");
+
+      row.appendChild(
+        createCell(`${match.equipo_local} vs ${match.equipo_visitante}`)
+      );
+      row.appendChild(createCell(formatDateTime(match.fecha_hora)));
+      row.appendChild(createCell(match.nombre_torneo || "Amistoso"));
+      row.appendChild(createCell(match.estado));
+
+      matchRows.appendChild(row);
+    });
+
+  } catch (error) {
+    console.error("Error al cargar próximos partidos:", error);
+  }
+}
+
+
 
 // ==========================================
 // NAVEGACIÓN
 // ==========================================
 
+
 function navigate(page) {
   const selectedPage = pageInfo[page] ? page : "dashboard";
   const info = pageInfo[selectedPage];
 
+  // Actualizar el menú lateral.
   navItems.forEach(item => {
     item.classList.toggle(
       "active",
@@ -132,10 +599,33 @@ function navigate(page) {
     );
   });
 
+  // Actualizar títulos.
   title.innerHTML = `${info[0]}<span>.</span>`;
   description.textContent = info[1];
   breadcrumb.textContent = info[0];
 
+  // Mostrar u ocultar el dashboard.
+  dashboardSections.forEach(section => {
+    if (section) {
+      section.hidden = selectedPage !== "dashboard";
+    }
+  });
+
+  // Mostrar u ocultar los seis módulos CRUD.
+  Object.entries(crudModules).forEach(([key, module]) => {
+    if (module.section) {
+      module.section.hidden = selectedPage !== key;
+    }
+  });
+
+  // Cargar los datos correspondientes.
+  if (selectedPage === "dashboard") {
+    loadDashboard();
+  } else {
+    loadModule(selectedPage);
+  }
+
+  // Configurar el botón principal.
   primaryAction.style.display =
     selectedPage === "dashboard" ? "none" : "inline-flex";
 
@@ -152,6 +642,7 @@ function navigate(page) {
 
   sidebar.classList.remove("open");
 }
+
 
 // Eventos del menú lateral.
 
@@ -173,18 +664,35 @@ document.querySelectorAll("[data-goto]").forEach(button => {
 // ACCIÓN PRINCIPAL
 // ==========================================
 
-primaryAction.addEventListener("click", () => {
+
+primaryAction.addEventListener("click", async () => {
   const page = primaryAction.dataset.page;
 
-  if (page === "matches") {
-    openModal();
-    return;
-  }
+  if (!crudModules[page]) return;
 
-  showToast(
-    `La creación de registros para «${pageInfo[page][0]}» estará disponible próximamente.`
-  );
+  currentModule = page;
+  editingId = null;
+
+  try {
+    matchForm.reset();
+
+    modalTitle.textContent =
+      page === "matches"
+        ? "Programar partido"
+        : `Nuevo registro: ${pageInfo[page][0]}`;
+
+    saveRecordButton.textContent = "Guardar registro";
+
+    await renderForm(page);
+
+    openModal();
+
+  } catch (error) {
+    console.error("Error al abrir el formulario:", error);
+    showToast(error.message);
+  }
 });
+
 
 // ==========================================
 // MODAL DE PARTIDOS
@@ -222,29 +730,69 @@ document.addEventListener("keydown", event => {
 // FORMULARIO DE PARTIDOS
 // ==========================================
 
-// Todavía no se insertan partidos.
-// Primero conectaremos los equipos, torneos y estadios
-// mediante sus identificadores de la base de datos.
+// ==========================================
+// FORMULARIOS CRUD
+// ==========================================
 
-matchForm.addEventListener("submit", event => {
+
+matchForm.addEventListener("submit", async event => {
   event.preventDefault();
 
-  const data = new FormData(matchForm);
+  if (!currentModule || !crudModules[currentModule]) return;
 
-  const home = data.get("home").trim();
-  const away = data.get("away").trim();
+  const module = crudModules[currentModule];
 
-  if (home.toLowerCase() === away.toLowerCase()) {
+  try {
+    saveRecordButton.disabled = true;
+    saveRecordButton.textContent = "Guardando...";
+
+    const formData = new FormData(matchForm);
+    const data = Object.fromEntries(formData.entries());
+
+    // Convertir identificadores y campos numéricos.
+    Object.keys(data).forEach(key => {
+      if (key.startsWith("id_") || key === "numero_camiseta" ||
+          key === "capacidad" || key === "goles_local" ||
+          key === "goles_visitante") {
+        data[key] = data[key] === "" ? null : Number(data[key]);
+      }
+    });
+
+    const isEditing = editingId !== null;
+    const method = isEditing ? "PUT" : "POST";
+    const endpoint = isEditing
+      ? `${module.endpoint}/${editingId}`
+      : module.endpoint;
+
+    await apiRequest(endpoint, {
+      method,
+      body: JSON.stringify(data)
+    });
+
+    closeModal();
+    matchForm.reset();
+
+    editingId = null;
+
     showToast(
-      "El equipo local y visitante deben ser diferentes."
+      isEditing
+        ? "Registro actualizado correctamente."
+        : "Registro creado correctamente."
     );
-    return;
-  }
 
-  showToast(
-    "El registro de partidos estará disponible cuando conectemos el formulario con la API."
-  );
+    await loadModule(currentModule);
+    await loadDashboard();
+
+  } catch (error) {
+    console.error("Error al guardar registro:", error);
+    showToast(error.message);
+
+  } finally {
+    saveRecordButton.disabled = false;
+    saveRecordButton.textContent = "Guardar registro";
+  }
 });
+
 
 // ==========================================
 // MENÚ MÓVIL
