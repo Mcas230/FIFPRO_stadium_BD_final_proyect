@@ -59,8 +59,6 @@ let editingId = null;
 const toast = document.getElementById("toast");
 const sidebar = document.getElementById("sidebar");
 
-
-
 // ==========================================
 // FUNCIONES AUXILIARES DE API Y NOTIFICACIONES
 // ==========================================
@@ -114,7 +112,6 @@ async function checkApiConnection() {
     showToast("No se pudo conectar con el servidor.");
   }
 }
-
 
 // ==========================================
 // REFERENCIAS A MÓDULOS CRUD
@@ -187,8 +184,6 @@ const crudModules = {
   }
 };
 
-
-
 // ==========================================
 // CONFIGURACIÓN DE FORMULARIOS CRUD
 // ==========================================
@@ -232,7 +227,14 @@ const formFields = {
   ],
 
   facilities: [
-    { name: "id_estadio", label: "Estadio", type: "select", endpoint: "/estadios", valueField: "id_estadio", labelField: "nombre" },
+    {
+      name: "id_estadio",
+      label: "Estadio",
+      type: "select",
+      endpoint: "/estadios",
+      valueField: "id_estadio",
+      labelField: "nombre"
+    },
     { name: "nombre", label: "Nombre de la localidad", type: "text" },
     { name: "tipo", label: "Tipo de localidad", type: "text" },
     { name: "capacidad", label: "Capacidad", type: "number", min: 0 }
@@ -280,7 +282,6 @@ const formFields = {
   ]
 };
 
-
 // Secciones del panel general
 const dashboardSections = [
   document.querySelector(".stats-grid"),
@@ -325,7 +326,9 @@ function formatDateTime(value) {
   });
 }
 
-
+// ==========================================
+// GENERACIÓN DINÁMICA DE FORMULARIOS
+// ==========================================
 
 async function renderForm(moduleName, record = {}) {
   const fields = formFields[moduleName];
@@ -393,12 +396,9 @@ async function renderForm(moduleName, record = {}) {
   }
 }
 
-
 // ==========================================
 // CARGA DE MÓDULOS
 // ==========================================
-
-
 
 async function loadModule(page) {
   const module = crudModules[page];
@@ -431,6 +431,7 @@ async function loadModule(page) {
     records.forEach(record => {
       const row = document.createElement("tr");
 
+      // PARTIDOS
       if (page === "matches") {
         row.appendChild(createCell(record.id_partido));
 
@@ -452,6 +453,22 @@ async function loadModule(page) {
         row.appendChild(createCell(score));
         row.appendChild(createCell(record.estado));
 
+      // JUGADORES
+      } else if (page === "players") {
+        row.appendChild(createCell(record.id_jugador));
+
+        row.appendChild(
+          createCell(
+            `${record.nombres || ""} ${record.apellidos || ""}`.trim()
+          )
+        );
+
+        row.appendChild(createCell(record.nombre_equipo));
+        row.appendChild(createCell(formatDate(record.fecha_nacimiento)));
+        row.appendChild(createCell(record.posicion));
+        row.appendChild(createCell(record.numero_camiseta));
+
+      // DEMÁS MÓDULOS
       } else {
         module.columns.forEach(column => {
           let value = record[column];
@@ -468,30 +485,33 @@ async function loadModule(page) {
         });
       }
 
-      // Columna de acciones
+      // COLUMNA DE ACCIONES
       const actionsCell = document.createElement("td");
+
+      const idFields = {
+        teams: "id_equipo",
+        players: "id_jugador",
+        tournaments: "id_torneo",
+        stadiums: "id_estadio",
+        facilities: "id_localidad",
+        matches: "id_partido"
+      };
+
+      const recordId = record[idFields[page]];
 
       const editButton = document.createElement("button");
       editButton.type = "button";
       editButton.className = "action-btn edit-btn";
       editButton.textContent = "Editar";
       editButton.dataset.action = "edit";
-      editButton.dataset.id =
-        record[
-          page === "teams" ? "id_equipo" :
-          page === "players" ? "id_jugador" :
-          page === "tournaments" ? "id_torneo" :
-          page === "stadiums" ? "id_estadio" :
-          page === "facilities" ? "id_localidad" :
-          "id_partido"
-        ];
+      editButton.dataset.id = recordId;
 
       const deleteButton = document.createElement("button");
       deleteButton.type = "button";
       deleteButton.className = "action-btn delete-btn";
       deleteButton.textContent = "Eliminar";
       deleteButton.dataset.action = "delete";
-      deleteButton.dataset.id = editButton.dataset.id;
+      deleteButton.dataset.id = recordId;
 
       actionsCell.append(editButton, deleteButton);
       row.appendChild(actionsCell);
@@ -514,8 +534,6 @@ async function loadModule(page) {
   }
 }
 
-
-
 // ==========================================
 // EVENTOS CRUD: EDITAR Y ELIMINAR
 // ==========================================
@@ -535,16 +553,19 @@ Object.entries(crudModules).forEach(([page, module]) => {
     if (action === "edit") {
       try {
         const result = await apiRequest(module.endpoint);
-        const record = (result.data || []).find(item => {
-          const idField = {
-            teams: "id_equipo",
-            players: "id_jugador",
-            tournaments: "id_torneo",
-            stadiums: "id_estadio",
-            facilities: "id_localidad",
-            matches: "id_partido"
-          }[page];
 
+        const idFields = {
+          teams: "id_equipo",
+          players: "id_jugador",
+          tournaments: "id_torneo",
+          stadiums: "id_estadio",
+          facilities: "id_localidad",
+          matches: "id_partido"
+        };
+
+        const idField = idFields[page];
+
+        const record = (result.data || []).find(item => {
           return String(item[idField]) === String(id);
         });
 
@@ -597,7 +618,6 @@ Object.entries(crudModules).forEach(([page, module]) => {
   });
 });
 
-
 // ==========================================
 // CARGA DE INDICADORES DEL DASHBOARD
 // ==========================================
@@ -625,6 +645,7 @@ async function loadDashboard() {
 
   try {
     const result = await apiRequest("/partidos");
+
     const matches = (result.data || [])
       .filter(match => match.estado?.toLowerCase() !== "finalizado")
       .slice(0, 5);
@@ -650,6 +671,7 @@ async function loadDashboard() {
       row.appendChild(
         createCell(`${match.equipo_local} vs ${match.equipo_visitante}`)
       );
+
       row.appendChild(createCell(formatDateTime(match.fecha_hora)));
       row.appendChild(createCell(match.nombre_torneo || "Amistoso"));
       row.appendChild(createCell(match.estado));
@@ -662,18 +684,15 @@ async function loadDashboard() {
   }
 }
 
-
-
 // ==========================================
 // NAVEGACIÓN
 // ==========================================
-
 
 function navigate(page) {
   const selectedPage = pageInfo[page] ? page : "dashboard";
   const info = pageInfo[selectedPage];
 
-  // Actualizar el menú lateral.
+  // Actualizar menú lateral.
   navItems.forEach(item => {
     item.classList.toggle(
       "active",
@@ -686,28 +705,28 @@ function navigate(page) {
   description.textContent = info[1];
   breadcrumb.textContent = info[0];
 
-  // Mostrar u ocultar el dashboard.
+  // Mostrar u ocultar dashboard.
   dashboardSections.forEach(section => {
     if (section) {
       section.hidden = selectedPage !== "dashboard";
     }
   });
 
-  // Mostrar u ocultar los seis módulos CRUD.
+  // Mostrar u ocultar módulos CRUD.
   Object.entries(crudModules).forEach(([key, module]) => {
     if (module.section) {
       module.section.hidden = selectedPage !== key;
     }
   });
 
-  // Cargar los datos correspondientes.
+  // Cargar datos.
   if (selectedPage === "dashboard") {
     loadDashboard();
   } else {
     loadModule(selectedPage);
   }
 
-  // Configurar el botón principal.
+  // Configurar botón principal.
   primaryAction.style.display =
     selectedPage === "dashboard" ? "none" : "inline-flex";
 
@@ -724,7 +743,6 @@ function navigate(page) {
 
   sidebar.classList.remove("open");
 }
-
 
 // Eventos del menú lateral.
 
@@ -745,7 +763,6 @@ document.querySelectorAll("[data-goto]").forEach(button => {
 // ==========================================
 // ACCIÓN PRINCIPAL
 // ==========================================
-
 
 primaryAction.addEventListener("click", async () => {
   const page = primaryAction.dataset.page;
@@ -775,9 +792,8 @@ primaryAction.addEventListener("click", async () => {
   }
 });
 
-
 // ==========================================
-// MODAL DE PARTIDOS
+// MODAL
 // ==========================================
 
 function openModal() {
@@ -809,13 +825,8 @@ document.addEventListener("keydown", event => {
 });
 
 // ==========================================
-// FORMULARIO DE PARTIDOS
-// ==========================================
-
-// ==========================================
 // FORMULARIOS CRUD
 // ==========================================
-
 
 matchForm.addEventListener("submit", async event => {
   event.preventDefault();
@@ -833,15 +844,20 @@ matchForm.addEventListener("submit", async event => {
 
     // Convertir identificadores y campos numéricos.
     Object.keys(data).forEach(key => {
-      if (key.startsWith("id_") || key === "numero_camiseta" ||
-          key === "capacidad" || key === "goles_local" ||
-          key === "goles_visitante") {
+      if (
+        key.startsWith("id_") ||
+        key === "numero_camiseta" ||
+        key === "capacidad" ||
+        key === "goles_local" ||
+        key === "goles_visitante"
+      ) {
         data[key] = data[key] === "" ? null : Number(data[key]);
       }
     });
 
     const isEditing = editingId !== null;
     const method = isEditing ? "PUT" : "POST";
+
     const endpoint = isEditing
       ? `${module.endpoint}/${editingId}`
       : module.endpoint;
@@ -874,7 +890,6 @@ matchForm.addEventListener("submit", async event => {
     saveRecordButton.textContent = "Guardar registro";
   }
 });
-
 
 // ==========================================
 // MENÚ MÓVIL
