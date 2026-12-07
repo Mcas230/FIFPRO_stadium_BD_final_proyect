@@ -598,7 +598,6 @@ Object.entries(crudModules).forEach(([page, module]) => {
 });
 
 
-
 // ==========================================
 // CARGA DE INDICADORES DEL DASHBOARD
 // ==========================================

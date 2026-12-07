@@ -337,6 +337,14 @@ button{
     resize: vertical;
 }
 
+/* Dashboard simplificado */
+.content-grid {
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.bottom-grid {
+    grid-template-columns: minmax(0, 1fr);
+}
 
 @media(max-width:1100px){
     .page-wrap{
